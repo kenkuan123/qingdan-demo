@@ -47,6 +47,18 @@
           linear-gradient(90deg, rgba(110,160,220,.05) 1px, transparent 1px);
         background-size:44px 44px;
       }
+      body::after{
+        content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.45;
+        background-image:
+          radial-gradient(1.5px 1.5px at 11% 18%, rgba(215,232,255,.55) 50%, transparent 52%),
+          radial-gradient(1px 1px at 26% 64%, rgba(215,232,255,.4) 50%, transparent 52%),
+          radial-gradient(1.5px 1.5px at 43% 30%, rgba(255,240,200,.45) 50%, transparent 52%),
+          radial-gradient(1px 1px at 58% 78%, rgba(215,232,255,.4) 50%, transparent 52%),
+          radial-gradient(1.5px 1.5px at 71% 12%, rgba(215,232,255,.5) 50%, transparent 52%),
+          radial-gradient(1px 1px at 84% 46%, rgba(255,240,200,.4) 50%, transparent 52%),
+          radial-gradient(1px 1px at 92% 82%, rgba(215,232,255,.45) 50%, transparent 52%),
+          radial-gradient(1px 1px at 35% 88%, rgba(215,232,255,.35) 50%, transparent 52%);
+      }
       button, input, select, textarea{ font:inherit; color:inherit; }
       button{ cursor:pointer; }
       button, select, input:not([type="range"]){ min-height:2.375rem; }
@@ -271,7 +283,7 @@
       .m-0{ color:#c3cfdf; background:rgba(148,170,200,.12); border-color:rgba(148,170,200,.35); }
       .m-1{ color:#a9d4f5; background:rgba(94,168,221,.14); border-color:rgba(94,168,221,.45); }
       .m-2{ color:#8fe3b6; background:rgba(76,195,138,.13); border-color:rgba(76,195,138,.45); }
-      .m-3{ color:#cbb8d9; background:rgba(160,139,181,.13); border-color:rgba(160,139,181,.45); }
+      .m-3{ color:#aeb9c6; background:rgba(148,160,175,.12); border-color:rgba(148,160,175,.40); }
       .o-0{ color:#c3cfdf; background:rgba(148,170,200,.12); border-color:rgba(148,170,200,.35); }
       .o-1{ color:#a9d4f5; background:rgba(94,168,221,.14); border-color:rgba(94,168,221,.45); }
       .o-2{ color:#8fe3b6; background:rgba(76,195,138,.13); border-color:rgba(76,195,138,.45); }
@@ -422,7 +434,22 @@
       }
       .member-row .mn2{ flex:1; font-weight:900; color:#fff; font-size:16px; min-width:0; word-break:break-all; }
       .member-row .status-pill{ min-width:84px; min-height:40px; font-size:14px; padding:6px 12px; }
-      .picker-zone{ border-top:1px solid rgba(255,255,255,.08); margin-top:14px; padding-top:12px; }
+      .picker-zone{ border-top:1px solid rgba(255,255,255,.08); margin-top:14px; padding-top:12px }
+
+      /* ---------- meeting kind switch / paid toggle ---------- */
+      .kind-switch{ display:flex; gap:4px; padding:5px; border-radius:999px; background:rgba(9,14,26,.92); border:1px solid rgba(120,150,190,.25); margin-bottom:12px; }
+      .kind-btn{ flex:1; border:1px solid transparent; border-radius:999px; background:transparent; color:var(--mut); font-weight:900; font-size:15px; padding:7px 4px; min-height:40px; }
+      .kind-btn.sel{ color:var(--gold2); background:linear-gradient(135deg, rgba(94,168,221,.32), rgba(201,162,77,.32)); border-color:rgba(201,162,77,.5); }
+      .kind-btn .kc{ font-size:12.5px; color:var(--mut); font-weight:700; }
+      .kind-btn.sel .kc{ color:#d8e4f2; }
+      .paid-btn{ flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; padding:6px 12px; border:1px solid rgba(148,170,200,.35); min-height:40px; min-width:48px; color:#c3cfdf; background:rgba(148,170,200,.10); }
+      .paid-btn.on{ color:#8fe3b6; background:rgba(76,195,138,.14); border-color:rgba(76,195,138,.5); }
+      .paid-btn svg{ display:block; }
+      .md-paid{ margin-top:8px; font-size:14.5px; font-weight:900; color:#8fe3b6; }
+      .md-paid .dim{ color:var(--mut); font-weight:700; }
+
+      /* ---------- daily cycle diagram ---------- */
+      .cycle-wrap{ display:flex; justify-content:center; padding:8px 0 4px; }
 
       /* ---------- poster ---------- */
       .poster{
@@ -527,6 +554,14 @@
           <button class="mini-btn target-toggle" id="btnTargetToggle" aria-expanded="false">改目標</button>
         </div>
         <div class="target-panel hidden" id="targetPanel"><div class="target-row" id="targetRow"></div></div>
+
+        <div class="gcard qcard" id="qc-cycle">
+          <button class="qhead" data-collapse="qc-cycle" aria-label="展開或摺起每日節奏圖">
+            <span class="qtitle">每日節奏・10-3-1</span>
+            <span class="qchev">▾</span>
+          </button>
+          <div class="qbody"><div class="cycle-wrap" id="cycleBox"></div></div>
+        </div>
 
         <div class="gcard qcard" id="qc-contact">
           <button class="qhead" data-collapse="qc-contact" aria-label="展開或摺起今日聯絡名單">
@@ -665,7 +700,12 @@
       <!-- ============ 推會議 ============ -->
       <section id="tab-meet" class="hidden">
         <h1 class="page-h1">推會議</h1>
-        <p class="page-desc2">上面揀會議，下面就睇返嗰個會：揀人邀請，逐個撳狀態跟進：未問 → 已邀請 → 會出席 / 唔出席。</p>
+        <p class="page-desc2">先揀大會定恆常會議，再揀會議：揀人邀請，逐個撳狀態跟進：未問 → 已邀請 → 會出席 / 下次再出席。收費大會每人隔離仲有俾錢掣，撳一下標記俾咗錢未。</p>
+
+        <div class="kind-switch" role="tablist" aria-label="會議分類">
+          <button class="kind-btn" id="kindBtn-event" data-kind="event">大會 <span class="kc" id="kindCnt-event"></span></button>
+          <button class="kind-btn" id="kindBtn-regular" data-kind="regular">恆常會議 <span class="kc" id="kindCnt-regular"></span></button>
+        </div>
 
         <div class="gcard qcard" id="qc-weekoverview">
           <button class="qhead" data-collapse="qc-weekoverview" aria-label="展開或摺起本週總覽">
@@ -682,9 +722,11 @@
         <button class="gold-btn" id="btnToggleMeetForm">＋ 新增會議</button>
         <div class="gcard form-card hidden" id="meetForm" style="margin-top:12px">
           <div class="fld"><label for="nm-name">名稱</label><input id="nm-name" type="text" placeholder="會議名稱" /></div>
+          <div class="fld"><label for="nm-kind">分類</label><select id="nm-kind"><option value="event">大會</option><option value="regular">恆常會議</option></select></div>
           <div class="fld"><label for="nm-date">日期</label><input id="nm-date" type="date" /></div>
           <div class="fld"><label for="nm-time">時間</label><input id="nm-time" type="text" placeholder="例如：19:30" /></div>
           <div class="fld"><label for="nm-place">地點</label><input id="nm-place" type="text" placeholder="喺邊度開" /></div>
+          <div class="fld"><label for="nm-price">票價（$，免費就留空）</label><input id="nm-price" type="number" min="0" placeholder="例如：50" /></div>
           <div class="form-btns"><button class="teal-btn" id="nmSave">儲存</button><button class="ghost-btn" id="nmCancel">取消</button></div>
         </div>
       </section>
@@ -775,7 +817,7 @@
     function uid(p){ return p + Date.now().toString(36) + (uidSeq++).toString(36); }
 
     var D_STATUS = ['未揾','未覆','已完成'];
-    var M_STATUS = ['未問','已邀請','會出席','唔出席'];
+    var M_STATUS = ['未問','已邀請','會出席','下次再出席'];
     var O_STATUS = ['未推','已推','已買','唔啱'];
     var STAR_NEXT = { none:'vip', vip:'abo', abo:'none' };
     var STAR_LABEL = { none:'無色', vip:'青星', abo:'金星' };
@@ -783,7 +825,7 @@
     var ORB = { 1:['#2e9be6','#7cc4f5'], 2:['#43bcc4','#8fd8dc'], 3:['#86b45e','#bcd68f'], 4:['#d9b84b','#f0d67c'], 5:['#eec93f','#f7dd72'] };
     var TARGETS = { contact:10, appt:3, stranger:1 };
     var FOLLOW_N = 10, NEW_N = 5;
-    var LS_KEY = 'zlgj.qingdan.v2';
+    var LS_KEY = 'zlgj.qingdan.v3';
 
     /* ================= seed (fictional demo data only) ================= */
     function seedPool(){
@@ -817,15 +859,24 @@
     function findByName(pool, name){ for(var i=0;i<pool.length;i++){ if(pool[i].name === name) return pool[i]; } return null; }
     function seedState(){
       var pool = seedPool();
-      var st = { pool: pool, days: {}, meetings: [], offers: [], starLog: [], selMeeting: null, viewDate: todayStr() };
-      function MP(name, s){ var p = findByName(pool, name); return { pid: p ? p.id : null, name: name, st: s }; }
-      var mon = mondayOf(todayStr());
-      var tue = addDays(mon, 1), sun = addDays(mon, 6);
+      var st = { pool: pool, days: {}, meetings: [], offers: [], starLog: [], selMeeting: null, meetKind: 'event', viewDate: todayStr() };
+      function MP(name, s, paid){ var p = findByName(pool, name); return { pid: p ? p.id : null, name: name, st: s, paid: !!paid }; }
+      var T = todayStr();
+      var mon = mondayOf(T);
+      var tue = addDays(mon, 1), wed = addDays(mon, 2), fri = addDays(mon, 4);
       st.meetings = [
-        { id: uid('m'), name:'業務大會', date:tue, time:'19:30', place:'澳門旅遊塔 3樓囍宴廳8', fee:'MOP 30', age:'18歲以上',
-          people:[ MP('陳大文',2), MP('李小芬',2), MP('黃家豪',2), MP('林美玲',2), MP('張志強',1), MP('吳佩珊',2), MP('劉俊傑',0), MP('何嘉欣',2), MP('鄭文博',2), MP('蔡詠詩',3) ] },
-        { id: uid('m'), name:'張生營養班｜五色形氣學', date:sun, time:'10:00–17:30', place:'示範會議廳', fee:'MOP 50', age:'18歲以上',
-          people:[ MP('陳大文',1), MP('吳佩珊',2), MP('蔡詠詩',2), MP('何嘉欣',0) ] }
+        { id: uid('m'), kind:'event', name:'聖誕聯歡派對', date:fri, time:'19:30–21:30', place:'示範會展中心', price:50, fee:'$50', age:'18歲以上',
+          people:[ MP('陳大文',2,true), MP('黃家豪',2,true), MP('李小芬',2,false), MP('劉俊傑',2,false), MP('林美玲',1), MP('何嘉欣',1), MP('張志強',0), MP('吳佩珊',3) ] },
+        { id: uid('m'), kind:'event', name:'週年大會', date:addDays(T, 40), time:'09:00–18:00', place:'示範博覽館', price:200, fee:'$200', age:'18歲以上',
+          people:[ MP('陳大文',2,true), MP('鄭文博',2,true), MP('蔡詠詩',2,false), MP('劉俊傑',1), MP('黃家豪',0) ] },
+        { id: uid('m'), kind:'event', name:'松山行山＋食飯', date:addDays(T, 19), time:'15:30', place:'松山', price:0, fee:'', age:'',
+          people:[ MP('李小芬',2), MP('何嘉欣',2), MP('吳佩珊',1), MP('蔡詠詩',0) ] },
+        { id: uid('m'), kind:'event', name:'產品體驗日', date:addDays(mon, -3), time:'14:00', place:'示範會議廳', price:30, fee:'$30', age:'18歲以上',
+          people:[ MP('陳大文',2,true), MP('吳佩珊',2,true) ] },
+        { id: uid('m'), kind:'regular', name:'PTC｜恆常追蹤', date:tue, time:'20:00–21:30', place:'示範會議中心', price:0, fee:'', age:'',
+          people:[ MP('陳大文',2), MP('黃家豪',2), MP('劉俊傑',1), MP('張志強',0), MP('林美玲',2), MP('蔡詠詩',0) ] },
+        { id: uid('m'), kind:'regular', name:'周三營養班｜恆常追蹤', date:wed, time:'20:00–21:30', place:'示範會議中心', price:0, fee:'', age:'',
+          people:[ MP('陳大文',1), MP('李小芬',2), MP('吳佩珊',0), MP('何嘉欣',2), MP('鄭文博',0) ] }
       ];
       st.offers = [
         { id: uid('o'), name:'紐崔萊基源漢本・淨肝煥能推廣組合', badge:'安利生活館開幕誌慶推廣・2026-11-09 起・禮品數量有限，送完即止',
@@ -1140,6 +1191,33 @@
       $('warnBannerSlot').innerHTML = notYet > 0
         ? '<div class="warn-banner">⚠ 仲有 ' + notYet + ' 人未揾 — 未出手嗰啲唔計入今日聯絡數，記得逐個跟。</div>'
         : '';
+      renderCycle(c, T);
+    }
+    function renderCycle(c, T){
+      var box = $('cycleBox'); if(!box) return;
+      function ring(cx, cy, frac, label, val, target, color){
+        var r = 27, circ = 2 * Math.PI * r;
+        if(frac > 1) frac = 1; if(frac < 0) frac = 0;
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="rgba(10,18,32,.88)" stroke="rgba(120,150,190,.25)" stroke-width="1.5"></circle>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + circ + '" stroke-dashoffset="' + (circ * (1 - frac)) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"></circle>' +
+          '<text x="' + cx + '" y="' + (cy - 1) + '" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="900">' + label + '</text>' +
+          '<text x="' + cx + '" y="' + (cy + 15) + '" text-anchor="middle" fill="#93a7c0" font-size="10.5">' + val + '/' + target + '</text>';
+      }
+      box.innerHTML =
+        '<svg width="300" height="205" viewBox="0 0 300 205" role="img" aria-label="10-3-1 每日節奏圖：聯絡、約會、新識循環">' +
+        '<defs>' +
+          '<marker id="cycAB" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="rgba(94,168,221,.85)"></path></marker>' +
+          '<marker id="cycAG" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="rgba(201,162,77,.85)"></path></marker>' +
+        '</defs>' +
+        '<path d="M 184 50 A 108 108 0 0 1 240 126" fill="none" stroke="rgba(94,168,221,.55)" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#cycAB)"></path>' +
+        '<path d="M 216 174 A 108 108 0 0 1 84 174" fill="none" stroke="rgba(201,162,77,.55)" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#cycAG)"></path>' +
+        '<path d="M 60 126 A 108 108 0 0 1 116 50" fill="none" stroke="rgba(94,168,221,.55)" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#cycAB)"></path>' +
+        ring(150, 40, T.contact ? c.contact / T.contact : 0, '聯絡', c.contact, T.contact, '#5ea8dd') +
+        ring(240, 158, T.appt ? c.appt / T.appt : 0, '約會', c.appt, T.appt, '#c9a24d') +
+        ring(60, 158, T.stranger ? c.stranger / T.stranger : 0, '新識', c.stranger, T.stranger, '#3ec6dd') +
+        '<text x="150" y="110" text-anchor="middle" fill="#eccd6f" font-size="17" font-weight="900">10-3-1</text>' +
+        '<text x="150" y="128" text-anchor="middle" fill="#93a7c0" font-size="11">每日節奏</text>' +
+        '</svg>';
     }
     function renderTargets(){
       var T = state.targets || TARGETS;
@@ -1486,12 +1564,18 @@
       if(m.age) bits.push(m.age);
       return bits.join('・');
     }
+    function meetKindOf(m){ return m.kind === 'regular' ? 'regular' : 'event'; }
+    function isPastEvent(m){ return meetKindOf(m) === 'event' && m.date && m.date < todayStr(); }
+    function visibleMeetings(){
+      var k = state.meetKind === 'regular' ? 'regular' : 'event';
+      return state.meetings.filter(function(m){ return meetKindOf(m) === k && !isPastEvent(m); });
+    }
     function renderWeekOverview(){
       var mon = mondayOf(state.viewDate);
       var sun = addDays(mon, 6);
       function md(s){ var d = new Date(s + 'T12:00:00'); return (d.getMonth()+1) + '/' + d.getDate(); }
       $('weekOverviewTitle').textContent = '本週總覽（' + md(mon) + ' 週一 – ' + md(sun) + ' 週日）';
-      var inWeek = state.meetings.filter(function(m){ return m.date && m.date >= mon && m.date <= sun; });
+      var inWeek = visibleMeetings().filter(function(m){ return m.date && m.date >= mon && m.date <= sun; });
       $('weekOverviewCount').textContent = '今週 ' + inWeek.length + ' 場';
       $('weekOverviewBody').innerHTML = inWeek.length
         ? inWeek.map(function(m){
@@ -1500,17 +1584,35 @@
           }).join('')
         : '<p class="empty-note">今週未有會議。</p>';
     }
-    function memberRowHTML(x, kind, parentId){
+    function memberRowHTML(x, kind, parentId, charge){
       return '<div class="member-row">' +
         '<span class="mn2">' + esc(x.name) + '</span>' +
         '<button class="status-pill ' + (kind === 'meet' ? 'm-' : 'o-') + x.st + '" data-act="' + kind + '-status" data-parent="' + parentId + '" data-name="' + esc(x.name) + '">' +
           (kind === 'meet' ? M_STATUS[x.st] : O_STATUS[x.st]) + '</button>' +
+        (kind === 'meet' && charge
+          ? '<button class="paid-btn' + (x.paid ? ' on' : '') + '" data-act="meet-paid" data-parent="' + parentId + '" data-name="' + esc(x.name) + '" aria-label="' + (x.paid ? '已俾錢，撳一下改返未俾' : '未俾錢，撳一下標記已俾錢') + '" title="' + (x.paid ? '已俾錢' : '未俾錢') + '">' +
+              (x.paid
+                ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>'
+                : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>') +
+              '</button>'
+          : '') +
         '<button class="mini-btn danger" data-act="' + kind + '-remove" data-parent="' + parentId + '" data-name="' + esc(x.name) + '">移除</button>' +
         '</div>';
     }
     function renderMeetings(){
+      if(state.meetKind !== 'regular') state.meetKind = 'event';
       renderWeekOverview();
-      $('meetChips').innerHTML = state.meetings.map(function(m){
+      var evN = state.meetings.filter(function(m){ return meetKindOf(m) === 'event' && !isPastEvent(m); }).length;
+      var rgN = state.meetings.filter(function(m){ return meetKindOf(m) === 'regular'; }).length;
+      $('kindBtn-event').classList.toggle('sel', state.meetKind === 'event');
+      $('kindBtn-regular').classList.toggle('sel', state.meetKind === 'regular');
+      $('kindCnt-event').textContent = evN + ' 場';
+      $('kindCnt-regular').textContent = rgN + ' 場';
+      var vis = visibleMeetings();
+      var selOk = false;
+      vis.forEach(function(x){ if(x.id === state.selMeeting) selOk = true; });
+      if(!selOk) state.selMeeting = vis.length ? vis[0].id : null;
+      $('meetChips').innerHTML = vis.map(function(m){
         var attend = m.people.filter(function(x){ return x.st === 2; }).length;
         var d = m.date ? new Date(m.date + 'T12:00:00') : null;
         var sub = d ? ((d.getMonth()+1) + '/' + d.getDate() + ' ' + wkShort(m.date) + (m.time ? ' ' + m.time : '') + '・出席 ' + attend + ' 人') : '出席 ' + attend + ' 人';
@@ -1524,14 +1626,18 @@
       state.meetings.forEach(function(x){ if(x.id === state.selMeeting) m = x; });
       if(!m){ $('meetDetail').innerHTML = ''; return; }
       var attend = m.people.filter(function(x){ return x.st === 2; }).length;
+      var charge = meetKindOf(m) === 'event' && m.price > 0;
+      var paidN = m.people.filter(function(x){ return x.paid; }).length;
+      var sorted = m.people.slice().sort(function(a, b){ return (b.st === 2 ? 1 : 0) - (a.st === 2 ? 1 : 0); });
       $('meetDetail').innerHTML =
         '<div class="gcard meet-detail">' +
           '<div class="md-head"><h3>' + esc(m.name) + '</h3>' +
             '<div class="md-count"><div class="big">' + attend + '</div><div class="lbl">人會出席</div>' +
             '<div style="margin-top:8px"><button class="mini-btn danger" id="meet-del-btn">刪除</button></div></div></div>' +
           '<div class="md-meta">' + esc(meetingMeta(m)) + '</div>' +
+          (charge ? '<div class="md-paid">已收錢 ' + paidN + ' / ' + m.people.length + ' 人 <span class="dim">· 共收</span> $' + (paidN * m.price) + '</div>' : '') +
           '<div class="poster">海報<button class="zoom-chip" data-poster="' + esc(m.name) + '">撳圖放大</button></div>' +
-          '<div class="plist">' + m.people.map(function(x){ return memberRowHTML(x, 'meet', m.id); }).join('') + '</div>' +
+          '<div class="plist">' + sorted.map(function(x){ return memberRowHTML(x, 'meet', m.id, charge); }).join('') + '</div>' +
           (m.people.length ? '' : '<p class="empty-note">呢個會議未有人，用下面加人。</p>') +
           '<div class="picker-zone picker" data-pickerzone="meet" data-target="' + m.id + '">' + pickerHTML('meet', m.id, '') + '</div>' +
         '</div>';
@@ -1783,6 +1889,14 @@
         });
         save(); renderAll();
       }
+      else if(act === 'meet-paid'){
+        var pp = t.getAttribute('data-parent');
+        var pn = t.getAttribute('data-name');
+        state.meetings.forEach(function(c){
+          if(c.id === pp) c.people.forEach(function(x){ if(x.name === pn) x.paid = !x.paid; });
+        });
+        save(); renderMeetings();
+      }
       else if(act === 'meet-remove' || act === 'offer-remove'){
         var parent2 = t.getAttribute('data-parent');
         var nm3 = t.getAttribute('data-name');
@@ -1868,12 +1982,22 @@
     $('vidOn').addEventListener('click', function(){ var d = dayOf(state.viewDate); if(!d.video){ d.video = true; save(); renderProgress(); toast('今日短片已出 ✓'); } });
     $('posterClose').addEventListener('click', function(){ $('posterWrap').classList.remove('show'); });
     $('posterWrap').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('show'); });
+    document.querySelectorAll('.kind-btn').forEach(function(b){
+      b.addEventListener('click', function(){
+        state.meetKind = this.getAttribute('data-kind') === 'regular' ? 'regular' : 'event';
+        state.selMeeting = null;
+        save(); renderMeetings();
+      });
+    });
     $('nmSave').addEventListener('click', function(){
       var name = $('nm-name').value.trim();
       if(!name){ toast('入咗會議名先'); return; }
-      var m = { id: uid('m'), name:name, date: $('nm-date').value || '', time: $('nm-time').value.trim(), place: $('nm-place').value.trim(), fee:'', age:'', people: [] };
-      state.meetings.push(m); state.selMeeting = m.id;
-      $('nm-name').value = ''; $('nm-time').value = ''; $('nm-place').value = ''; $('nm-date').value = '';
+      var kind = $('nm-kind').value === 'regular' ? 'regular' : 'event';
+      var price = parseInt($('nm-price').value, 10);
+      if(isNaN(price) || price < 0) price = 0;
+      var m = { id: uid('m'), kind: kind, name:name, date: $('nm-date').value || '', time: $('nm-time').value.trim(), place: $('nm-place').value.trim(), price: price, fee: price > 0 ? ('$' + price) : '', age:'', people: [] };
+      state.meetings.push(m); state.meetKind = kind; state.selMeeting = m.id;
+      $('nm-name').value = ''; $('nm-time').value = ''; $('nm-place').value = ''; $('nm-date').value = ''; $('nm-price').value = '';
       $('meetForm').classList.add('hidden'); $('btnToggleMeetForm').textContent = '＋ 新增會議';
       save(); renderMeetings(); toast('已新增會議「' + name + '」');
     });
